@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 全部应用页背景：中性深色，突出应用图标 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="#FF04060C"
+                android:endColor="#FF020306"
+                android:startColor="#FF070A12" />
+        </shape>
+    </item>
+</layer-list>

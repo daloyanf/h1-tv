@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 冷启动窗口：与新氛围背景同一套底色 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="#FF080D18"
+                android:endColor="#FF05070C"
+                android:startColor="#FF05070C" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.64"
+                android:centerY="0.32"
+                android:endColor="#002E6BFF"
+                android:gradientRadius="96%"
+                android:startColor="#462E6BFF"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>

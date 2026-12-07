@@ -1,0 +1,27 @@
+# 构建产物（APK、dex、资源中间文件）
+app/build/
+build/
+
+# 签名密钥与口令——绝不入库
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pass
+
+# 本地环境
+.env
+.env.*
+local.properties
+
+# 编辑器 / IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+
+# 系统
+.DS_Store
+Thumbs.db

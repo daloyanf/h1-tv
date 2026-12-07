@@ -1,0 +1,16 @@
+com.dangbei.bootadmanager
+com.dangbei.bootadplayer
+com.dangbei.messageboard
+com.dangbei.lerad.videoposter
+com.dangbei.zhushou.os
+com.dangbei.projector.direction.directionapplication
+com.dangbei.leard.smarthome
+com.dangbei.lerad.leradwatcher
+com.dangbei.lerad.screensaver
+com.dangbeimarket
+com.example.hidisplaytest
+com.dangbei.lerad.ota3435
+com.dangbei.lerad.andes
+com.dangbei.lerad.etna.sample
+com.dangbei.speech
+com.aispeech.tvui
