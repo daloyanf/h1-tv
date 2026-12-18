@@ -135,3 +135,13 @@ TV_HOST="$TV" ./scripts/restore.sh
 ## 许可证
 
 [MIT](LICENSE)
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=daloyanf%2Fh1-tv&type=date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=daloyanf/h1-tv&type=date&theme=dark&legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=daloyanf/h1-tv&type=date&legend=top-left" />
+    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=daloyanf/h1-tv&type=date" />
+  </picture>
+</a>
