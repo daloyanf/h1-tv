@@ -4,7 +4,7 @@
 
 仓库里还有几个配套脚本：去开机广告（`pm block`，只屏蔽两个开机广告包），以及修复这套 ROM「主页键内存清理」导致的黑屏。
 
-当前版本 **1.1**（`versionCode 2`），最低 Android 4.4。
+当前版本 **1.2**（`versionCode 4`），最低 Android 4.4。
 
 ## 目录结构
 
@@ -46,7 +46,7 @@
 ```bash
 cd app
 ./build.sh
-# 产物：app/build/cleanhome-1.1.apk
+# 产物：app/build/cleanhome-1.2.apk
 ```
 
 `build.sh` 自动探测 SDK（`$ANDROID_SDK` → `~/android-sdk` → `~/.local/share/android-sdk` → `~/Android/Sdk`），build-tools 取最高版本，平台取最低版本。实测环境：JDK 17、build-tools 36.0.0、android-19。
@@ -65,7 +65,7 @@ printf '%s' '你的口令' > ~/.android-keys/h1home.pass
 ```bash
 TV=<盒子IP>:5555
 adb connect "$TV"
-adb -s "$TV" install app/build/cleanhome-1.1.apk
+adb -s "$TV" install app/build/cleanhome-1.2.apk
 ```
 
 然后在电视上：**设置（AOSP，不是当贝设置）→ 设备 → 主屏幕 → 简洁桌面**。

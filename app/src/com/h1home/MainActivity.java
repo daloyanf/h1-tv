@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 public final class MainActivity extends Activity implements AppCard.Listener, AppTile.Listener {
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -46,7 +47,7 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
     private static final int GRID_COLUMNS = 5;
 
     private final Handler handler = new Handler();
-    private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
+    private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("M月d日 EEEE", Locale.CHINA);
 
     private Prefs prefs;
@@ -61,6 +62,7 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
     private GridView grid;
     private TextView clock;
     private TextView meta;
+    private TextView dateView;
     private TextView overlayHint;
     private View statusDot;
     private List<AppEntry> allApps;
@@ -80,11 +82,11 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
     private String dateLabel = "";
     private View focusBeforeOverlay;
 
-    private final Runnable minuteTick = new Runnable() {
+    private final Runnable secondTick = new Runnable() {
         @Override
         public void run() {
             updateClock();
-            handler.postDelayed(this, delayToNextMinute());
+            handler.postDelayed(this, delayToNextSecond());
         }
     };
 
@@ -118,6 +120,16 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         }
     };
 
+    /** 系统校时或时区/日期变化时立即刷新时钟。 */
+    private final BroadcastReceiver timeReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            updateClock();
+            handler.removeCallbacks(secondTick);
+            handler.postDelayed(secondTick, delayToNextSecond());
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -148,7 +160,7 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
 
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(Ui.dp(this, 56), Ui.dp(this, 30), Ui.dp(this, 56), Ui.dp(this, 22));
+        content.setPadding(Ui.dp(this, 38), Ui.dp(this, 30), Ui.dp(this, 38), Ui.dp(this, 22));
         root.addView(content, new FrameLayout.LayoutParams(MATCH, MATCH));
 
         content.addView(buildTopBar(), new LinearLayout.LayoutParams(MATCH, WRAP));
@@ -158,36 +170,27 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         body.setGravity(Gravity.CENTER_VERTICAL);
         content.addView(body, new LinearLayout.LayoutParams(MATCH, 0, 1f));
 
-        commonTitle = buildSectionTitle("常用应用", "长按卡片：更换 / 排序");
+        commonTitle = buildSectionTitle("精选应用");
         body.addView(commonTitle, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         appRow = new LinearLayout(this);
         appRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams appRowParams = new LinearLayout.LayoutParams(MATCH,
                 Ui.dp(this, 186));
-        appRowParams.topMargin = Ui.dp(this, 12);
+        appRowParams.topMargin = Ui.dp(this, 8);
         body.addView(appRow, appRowParams);
 
         LinearLayout.LayoutParams moreTitleParams = new LinearLayout.LayoutParams(MATCH, WRAP);
-        moreTitleParams.topMargin = Ui.dp(this, 24);
-        body.addView(buildSectionTitle("更多应用", "长按图标：排序 / 卸载"),
+        moreTitleParams.topMargin = Ui.dp(this, 28);
+        body.addView(buildSectionTitle("更多应用"),
                 moreTitleParams);
 
         moreRow = new LinearLayout(this);
         moreRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams moreRowParams = new LinearLayout.LayoutParams(MATCH,
-                Ui.dp(this, 176));
+                Ui.dp(this, 204));
         moreRowParams.topMargin = Ui.dp(this, 8);
         body.addView(moreRow, moreRowParams);
-
-        TextView hint = new TextView(this);
-        hint.setText("方向键 选择    OK 打开    长按 OK 或菜单键 管理（主屏 / 排序 / 卸载）");
-        hint.setTextColor(0x59FFFFFF);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        hint.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(MATCH, WRAP);
-        hintParams.topMargin = Ui.dp(this, 14);
-        content.addView(hint, hintParams);
 
         overlay = buildOverlay();
         // 保持 INVISIBLE 而不是 GONE：网格预先完成布局，任何入口打开都能立刻看到选中框
@@ -204,28 +207,7 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView brand = new TextView(this);
-        brand.setText("H1");
-        brand.setTextColor(0xFFFFFFFF);
-        brand.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        brand.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        brand.setGravity(Gravity.CENTER);
-        brand.setIncludeFontPadding(false);
-        brand.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4));
-        brand.setBackgroundDrawable(Ui.brandBackground(this));
-        bar.addView(brand, new LinearLayout.LayoutParams(WRAP, WRAP));
-
-        TextView name = new TextView(this);
-        name.setText("简洁桌面");
-        name.setTextColor(0x99FFFFFF);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(WRAP, WRAP);
-        nameParams.leftMargin = Ui.dp(this, 10);
-        bar.addView(name, nameParams);
-
         LinearLayout.LayoutParams firstTab = new LinearLayout.LayoutParams(WRAP, WRAP);
-        firstTab.leftMargin = Ui.dp(this, 30);
         bar.addView(buildTab("主页", true, TAB_HOME), firstTab);
         LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(WRAP, WRAP);
         tabParams.leftMargin = Ui.dp(this, 6);
@@ -240,14 +222,6 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         right.setOrientation(LinearLayout.VERTICAL);
         right.setGravity(Gravity.END);
 
-        clock = new TextView(this);
-        clock.setTextColor(Ui.TEXT_PRIMARY);
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        clock.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        clock.setGravity(Gravity.END);
-        clock.setIncludeFontPadding(false);
-        right.addView(clock, new LinearLayout.LayoutParams(WRAP, WRAP));
-
         LinearLayout metaRow = new LinearLayout(this);
         metaRow.setOrientation(LinearLayout.HORIZONTAL);
         metaRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -260,13 +234,36 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         meta = new TextView(this);
         meta.setTextColor(0x73FFFFFF);
         meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        meta.setGravity(Gravity.END);
+        meta.setGravity(Gravity.START);
         meta.setPadding(Ui.dp(this, 6), 0, 0, 0);
         metaRow.addView(meta, new LinearLayout.LayoutParams(WRAP, WRAP));
+        right.addView(metaRow, new LinearLayout.LayoutParams(WRAP, WRAP));
 
-        LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(WRAP, WRAP);
-        metaParams.topMargin = Ui.dp(this, 3);
-        right.addView(metaRow, metaParams);
+        LinearLayout timeBlock = new LinearLayout(this);
+        timeBlock.setOrientation(LinearLayout.VERTICAL);
+        timeBlock.setGravity(Gravity.START);
+
+        clock = new TextView(this);
+        clock.setTextColor(Ui.TEXT_PRIMARY);
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        clock.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        clock.setGravity(Gravity.START);
+        clock.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams clockParams = new LinearLayout.LayoutParams(WRAP, WRAP);
+        clockParams.topMargin = Ui.dp(this, 2);
+        timeBlock.addView(clock, clockParams);
+
+        dateView = new TextView(this);
+        dateView.setTextColor(0x99FFFFFF);
+        dateView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        dateView.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        dateView.setGravity(Gravity.START);
+        dateView.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams dateParams = new LinearLayout.LayoutParams(WRAP, WRAP);
+        dateParams.topMargin = Ui.dp(this, 1);
+        timeBlock.addView(dateView, dateParams);
+
+        right.addView(timeBlock, new LinearLayout.LayoutParams(WRAP, WRAP));
 
         bar.addView(right, new LinearLayout.LayoutParams(WRAP, WRAP));
         return bar;
@@ -275,7 +272,7 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
     private TextView buildTab(String text, boolean active, final int action) {
         TextView tab = new TextView(this);
         tab.setText(text);
-        tab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        tab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         tab.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         final int baseColor = active ? 0xFFFFFFFF : 0x66FFFFFF;
         tab.setTextColor(baseColor);
@@ -306,10 +303,11 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         return tab;
     }
 
-    private View buildSectionTitle(String text, String caption) {
+    private View buildSectionTitle(String text) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Ui.dp(this, 18), 0, 0, 0);
 
         TextView title = new TextView(this);
         title.setText(text);
@@ -317,14 +315,6 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         row.addView(title, new LinearLayout.LayoutParams(WRAP, WRAP));
-
-        TextView note = new TextView(this);
-        note.setText(caption);
-        note.setTextColor(0x3DFFFFFF);
-        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(WRAP, WRAP);
-        noteParams.leftMargin = Ui.dp(this, 12);
-        row.addView(note, noteParams);
         return row;
     }
 
@@ -458,11 +448,12 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         }
         appRow.setVisibility(pinned.isEmpty() ? View.GONE : View.VISIBLE);
         appRow.removeAllViews();
-        for (AppEntry entry : pinned) {
+        for (int i = 0; i < pinned.size(); i++) {
+            AppEntry entry = pinned.get(i);
             AppCard card = new AppCard(this, entry, this);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, MATCH, 1f);
-            params.setMargins(Ui.dp(this, 10), Ui.dp(this, 16),
-                    Ui.dp(this, 10), Ui.dp(this, 16));
+            params.setMargins(i == 0 ? Ui.dp(this, 18) : Ui.dp(this, 20), Ui.dp(this, 16),
+                    i == pinned.size() - 1 ? Ui.dp(this, 18) : 0, Ui.dp(this, 16));
             appRow.addView(card, params);
         }
 
@@ -473,15 +464,17 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
                 more.add(entry);
             }
         }
-        for (AppEntry entry : more) {
+        for (int i = 0; i < more.size(); i++) {
+            AppEntry entry = more.get(i);
             AppTile tile = new AppTile(this, entry, this);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, MATCH, 1f);
-            params.setMargins(Ui.dp(this, 4), Ui.dp(this, 16),
-                    Ui.dp(this, 4), Ui.dp(this, 16));
+            params.setMargins(i == 0 ? Ui.dp(this, 18) : Ui.dp(this, 8), Ui.dp(this, 16),
+                    0, Ui.dp(this, 16));
             moreRow.addView(tile, params);
         }
         LinearLayout.LayoutParams allParams = new LinearLayout.LayoutParams(0, MATCH, 1f);
-        allParams.setMargins(Ui.dp(this, 4), Ui.dp(this, 16), Ui.dp(this, 4), Ui.dp(this, 16));
+        allParams.setMargins(more.isEmpty() ? Ui.dp(this, 18) : Ui.dp(this, 8), Ui.dp(this, 16),
+                Ui.dp(this, 18), Ui.dp(this, 16));
         moreRow.addView(AppTile.allApps(this, this), allParams);
 
         int position = positionOf(gridSelectedPackage);
@@ -539,7 +532,7 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
 
     private void updateOverlayHint() {
         int count = allApps == null ? 0 : allApps.size();
-        overlayHint.setText("共 " + count + " 个应用    ·    长按 OK / 菜单键 管理    ·    返回键关闭");
+        overlayHint.setText("共 " + count + " 个应用");
     }
 
     private void showAllApps() {
@@ -822,6 +815,9 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
     }
 
     private void updateClock() {
+        TimeZone zone = TimeZone.getDefault();
+        timeFormat.setTimeZone(zone);
+        dateFormat.setTimeZone(zone);
         Date now = new Date();
         clock.setText(timeFormat.format(now));
         dateLabel = dateFormat.format(now);
@@ -842,13 +838,16 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
 
     private void updateMeta() {
         if (meta != null) {
-            meta.setText(statusLabel + "  ·  " + dateLabel);
+            meta.setText(statusLabel);
+        }
+        if (dateView != null) {
+            dateView.setText(dateLabel);
         }
     }
 
-    private long delayToNextMinute() {
+    private long delayToNextSecond() {
         long now = System.currentTimeMillis();
-        return 60000L - (now % 60000L) + 150L;
+        return 1000L - (now % 1000L) + 20L;
     }
 
     private void openSettings() {
@@ -908,6 +907,12 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         packages.addAction(Intent.ACTION_PACKAGE_REPLACED);
         packages.addDataScheme("package");
         registerReceiver(packageReceiver, packages);
+        IntentFilter time = new IntentFilter();
+        time.addAction(Intent.ACTION_TIME_TICK);
+        time.addAction(Intent.ACTION_TIME_CHANGED);
+        time.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+        time.addAction(Intent.ACTION_DATE_CHANGED);
+        registerReceiver(timeReceiver, time);
         receiversRegistered = true;
     }
 
@@ -921,6 +926,10 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         }
         try {
             unregisterReceiver(packageReceiver);
+        } catch (Exception ignored) {
+        }
+        try {
+            unregisterReceiver(timeReceiver);
         } catch (Exception ignored) {
         }
         receiversRegistered = false;
@@ -938,8 +947,8 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
             handler.removeCallbacks(reloadApps);
             handler.post(reloadApps);
         }
-        handler.removeCallbacks(minuteTick);
-        handler.postDelayed(minuteTick, delayToNextMinute());
+        handler.removeCallbacks(secondTick);
+        handler.postDelayed(secondTick, delayToNextSecond());
         if (isFocusLost()) {
             recoverFocus();
         }
@@ -955,7 +964,7 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
 
     @Override
     protected void onPause() {
-        handler.removeCallbacks(minuteTick);
+        handler.removeCallbacks(secondTick);
         unregisterReceivers();
         super.onPause();
     }

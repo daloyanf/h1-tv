@@ -54,15 +54,6 @@ final class AppCard extends FrameLayout {
         text.addView(name, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT));
 
-        final TextView subtitle = new TextView(context);
-        subtitle.setText("按 OK 打开");
-        subtitle.setTextColor(0x66FFFFFF);
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        subtitleParams.topMargin = Ui.dp(context, 3);
-        text.addView(subtitle, subtitleParams);
-
         LayoutParams textParams = new LayoutParams(LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT);
         textParams.gravity = Gravity.BOTTOM | Gravity.LEFT;
@@ -98,7 +89,6 @@ final class AppCard extends FrameLayout {
                         .start();
                 setBackgroundDrawable(Ui.cardBackdrop(getContext(), entry.accent, focused));
                 name.setTextColor(focused ? 0xFFFFFFFF : 0xF2FFFFFF);
-                subtitle.setTextColor(focused ? 0xB3FFFFFF : 0x66FFFFFF);
             }
         });
     }
