@@ -28,7 +28,7 @@ KS="${CLEANHOME_KEYSTORE:-$HOME/.android-keys/h1home.jks}"
 KSPASS="${CLEANHOME_KEYPASS_FILE:-$HOME/.android-keys/h1home.pass}"
 ALIAS="${CLEANHOME_KEY_ALIAS:-h1home}"
 OUT="$ROOT/build"
-VERSION=1.0
+VERSION=1.1
 
 [ -x "$BT/aapt2" ] || die "缺少 aapt2：$BT"
 [ -f "$AJ" ] || die "缺少 android-19/android.jar：$AJ"

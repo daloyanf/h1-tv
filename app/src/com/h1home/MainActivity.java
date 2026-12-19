@@ -905,6 +905,7 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         packages.addAction(Intent.ACTION_PACKAGE_ADDED);
         packages.addAction(Intent.ACTION_PACKAGE_REMOVED);
         packages.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        packages.addAction(Intent.ACTION_PACKAGE_REPLACED);
         packages.addDataScheme("package");
         registerReceiver(packageReceiver, packages);
         receiversRegistered = true;
@@ -931,6 +932,12 @@ public final class MainActivity extends Activity implements AppCard.Listener, Ap
         updateClock();
         updateStatus();
         registerReceivers();
+        // 桌面退到后台时包广播接收器已注销，安装/卸载/更新的广播会错过；
+        // 回到前台后主动重载一次应用列表，避免停留在旧列表。
+        if (appsLoaded) {
+            handler.removeCallbacks(reloadApps);
+            handler.post(reloadApps);
+        }
         handler.removeCallbacks(minuteTick);
         handler.postDelayed(minuteTick, delayToNextMinute());
         if (isFocusLost()) {

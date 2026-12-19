@@ -2,9 +2,9 @@
 
 当贝 H1 电视盒子（Hi3798MV310 / Android 4.4.2 / API 19）的自建桌面，Apple TV（tvOS）风格，遥控器全可达。
 
-仓库里还有几个配套脚本：去广告（`pm block`），以及修复这套 ROM「主页键内存清理」导致的黑屏。
+仓库里还有几个配套脚本：去开机广告（`pm block`，只屏蔽两个开机广告包），以及修复这套 ROM「主页键内存清理」导致的黑屏。
 
-当前版本 **1.0**（`versionCode 1`），最低 Android 4.4。
+当前版本 **1.1**（`versionCode 2`），最低 Android 4.4。
 
 ## 目录结构
 
@@ -13,7 +13,7 @@
 | `app/` | 桌面源码，包名 `com.h1home`；无 Gradle，`aapt2` + `javac` + `d8` + `apksigner` |
 | `app/build.sh` | 一键构建，产物 `app/build/cleanhome-<版本>.apk`（不入库） |
 | `app/tools/fix_class_jdk.py` | 改掉新版 JDK 生成的 `MethodParameters` 属性（d8 解析空参数名会崩） |
-| `scripts/` | 盒子侧脚本：`protect-home.sh`（主页键黑屏保护）、`blocklist.txt`（`pm block` 清单）、`restore.sh` / `restore-hdmi.sh`（恢复） |
+| `scripts/` | 盒子侧脚本：`protect-home.sh`（主页键黑屏保护）、`blocklist.txt`（开机广告 `pm block` 清单）、`restore.sh`（解除屏蔽） |
 | `docs/` | 文档：[修复记录](docs/troubleshooting.md) |
 
 ## 功能
@@ -46,7 +46,7 @@
 ```bash
 cd app
 ./build.sh
-# 产物：app/build/cleanhome-1.0.apk
+# 产物：app/build/cleanhome-1.1.apk
 ```
 
 `build.sh` 自动探测 SDK（`$ANDROID_SDK` → `~/android-sdk` → `~/.local/share/android-sdk` → `~/Android/Sdk`），build-tools 取最高版本，平台取最低版本。实测环境：JDK 17、build-tools 36.0.0、android-19。
@@ -65,7 +65,7 @@ printf '%s' '你的口令' > ~/.android-keys/h1home.pass
 ```bash
 TV=<盒子IP>:5555
 adb connect "$TV"
-adb -s "$TV" install app/build/cleanhome-1.0.apk
+adb -s "$TV" install app/build/cleanhome-1.1.apk
 ```
 
 然后在电视上：**设置（AOSP，不是当贝设置）→ 设备 → 主屏幕 → 简洁桌面**。
@@ -88,32 +88,24 @@ adb -s "$TV" shell dumpsys package preferred-activities | grep -B2 -A6 'category
 
 ## 修复记录
 
-### 1. 主页键黑屏（ROM 杀桌面进程）
-
-现象：按 HOME 回到桌面时黑 0.5~0.8 秒。
-
-| 位置 | 行为 |
-|--## 修复记录
-
 三个已修问题的根因、修复与验证方法见 [docs/troubleshooting.md](docs/troubleshooting.md)：
 
 - **主页键黑屏**：ROM 在 HOME 键后 `forceStopPackage` 掉桌面进程；把 `com.h1home` 写进 `/data/dblist/DBProcessKillList` 即可跳过。
 - **边缘丢焦点**：浮层背后看不见的页签抢走焦点；用三层焦点栅栏隔离（主页 / 全部应用 / 菜单）。
 - **聚焦缩放被裁剪**：这套固件的父容器裁剪不可靠，缩放动画要预留边界。
 
-保、应用市场、OTA、语音等），不卸载，电视设置里仍可见。解除：
+## 去广告
+
+`blocklist.txt` 只屏蔽两个开机广告包（`pm block`，不卸载，电视设置里仍可见）：
+
+- `com.dangbei.bootadmanager`（BootAdManager，开机广告下载与管理）
+- `com.dangbei.bootadplayer`（开机广告播放）
+
+当贝市场、当贝播放器、当贝屏保、语音助手、HDMI/CEC 等属于功能组件，不屏蔽。解除：
 
 ```bash
 TV_HOST=<盒子IP>:5555 ./scripts/restore.sh
 ```
-
-Etna（HDMI 输入 / CEC）也在清单里。要用它就单独恢复：
-
-```bash
-TV_HOST=<盒子IP>:5555 ./scripts/restore-hdmi.sh
-```
-
-注意 Etna 的更新下载服务会随包一起恢复，可能重新出现更新提示。
 
 ## 恢复
 
