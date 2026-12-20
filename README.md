@@ -126,7 +126,7 @@ TV_HOST="$TV" ./scripts/restore.sh
 
 ## 许可证
 
-[MIT](LICENSE)
+[MITNC-1.0](LICENSE)（MIT + 禁止 Anthropic 使用，详见 https://github.com/the-shop/mitnc）
 
 ## Star History
 
